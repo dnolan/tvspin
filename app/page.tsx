@@ -3,6 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { hasFirebaseConfig } from "@/lib/firebase";
 import { toDateKey } from "@/lib/dates";
+import { getErrorMessage } from "@/lib/errors";
+import { exportHistory } from "@/lib/exportHistory";
 import { AuthHeader } from "@/app/components/AuthHeader";
 import { SpinHistory } from "@/app/components/SpinHistory";
 import { SpinWheel } from "@/app/components/SpinWheel";
@@ -50,6 +52,14 @@ export default function Home() {
   } = useSpinState(names);
 
   const watchLog = useWatchLog(authUser, gameId);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const handleExport = () => {
+    setExportError(null);
+    exportHistory({ gameId, names, history, remaining }).catch((error) =>
+      setExportError(`Unable to export. ${getErrorMessage(error)}`),
+    );
+  };
   const [watchDraft, setWatchDraft] = useState<WatchDraft | null>(null);
   const watchLogRef = useRef<HTMLDivElement>(null);
   const latestSpin = history.length > 0 ? history[history.length - 1] : null;
@@ -193,6 +203,17 @@ export default function Home() {
               >
                 Reset Current Round
               </button>
+
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={!authUser || !isLoaded || isSpinning}
+                title={!authUser ? "Sign in to export" : undefined}
+                className="rounded-full border border-white/20 px-6 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Export
+              </button>
+              {exportError ? <p className="text-center text-sm text-red-400">{exportError}</p> : null}
 
               {!authUser && authReady ? (
                 <p className="text-center text-xs opacity-50">Sign in to use reset buttons</p>
